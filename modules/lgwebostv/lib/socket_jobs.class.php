@@ -162,7 +162,7 @@ class SocketJobs
       if (is_resource($this->getSocket())) {
          stream_socket_shutdown($this->getSocket(), STREAM_SHUT_RDWR);
          fclose($this->getSocket());
-		 if($this->remotestatus !== false){
+		 if($this->remotestatus !== false and is_resource($this->remotesocket)) {
 			stream_socket_shutdown($this->remotesocket, STREAM_SHUT_RDWR);
 		 }
          $this->socket = null;

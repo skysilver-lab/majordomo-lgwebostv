@@ -10,7 +10,7 @@ include_once(DIR_MODULES . 'lgwebostv/lib/socket_jobs.class.php');
 
 const WEBOS_PORT = 3000;
 
-define ('AUTH_PAYLOAD', '{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.1","signed":{"created":"20140509","appId":"com.lge.test","vendorId":"com.lge","localizedAppNames":{"":"LG Remote App","ko-KR":"리모컨 앱","zxx-XX":"ЛГ Rэмotэ AПП"},"localizedVendorNames":{"":"LG Electronics"},"permissions":["TEST_SECURE","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_LGE_SDX","READ_NOTIFICATIONS","SEARCH","WRITE_SETTINGS","WRITE_NOTIFICATION_ALERT","CONTROL_POWER","READ_CURRENT_CHANNEL","READ_RUNNING_APPS","READ_UPDATE_INFO","UPDATE_FROM_REMOTE_APP","READ_LGE_TV_INPUT_EVENTS","READ_TV_CURRENT_TIME"],"serial":"2f930e2d2cfe083771f68e4fe7bb07"},"permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","TEST_OPEN","TEST_PROTECTED","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_RECORDING","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_POWER","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_NETWORK_STATE","READ_RUNNING_APPS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST","READ_POWER_STATE","READ_COUNTRY_INFO"],"signatures":[{"signatureVersion":1,"signature":"eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbmctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRyaMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQojoa7NQnAtw=="}]}}');
+define('AUTH_PAYLOAD', '{"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.1","signed":{"created":"20140509","appId":"com.lge.test","vendorId":"com.lge","localizedAppNames":{"":"LG Remote App","ko-KR":"리모컨 앱","zxx-XX":"ЛГ Rэмotэ AПП"},"localizedVendorNames":{"":"LG Electronics"},"permissions":["TEST_SECURE","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_LGE_SDX","READ_NOTIFICATIONS","SEARCH","WRITE_SETTINGS","WRITE_NOTIFICATION_ALERT","CONTROL_POWER","READ_CURRENT_CHANNEL","READ_RUNNING_APPS","READ_UPDATE_INFO","UPDATE_FROM_REMOTE_APP","READ_LGE_TV_INPUT_EVENTS","READ_TV_CURRENT_TIME"],"serial":"2f930e2d2cfe083771f68e4fe7bb07"},"permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","TEST_OPEN","TEST_PROTECTED","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_RECORDING","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_NETWORK_STATE","READ_RUNNING_APPS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST","READ_POWER_STATE","READ_COUNTRY_INFO","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_SETTINGS"],"signatures":[{"signatureVersion":1,"signature":"eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbmctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRyaMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQojoa7NQnAtw=="}]}}');
 
 class lgwebostv extends module
 {
@@ -250,8 +250,10 @@ class lgwebostv extends module
 
             header('HTTP/1.0: 200 OK\n');
             header('Content-Type: text/html; charset=utf-8');
-
-            $hs = $this->GetHandshake();
+			$cut_sign = false;
+			$device = SQLSelectOne("SELECT * FROM lgwebostv_devices WHERE ID='{$device_id}'");
+			if($device['FLAGS'] == 1) $cut_sign = true;
+            $hs = $this->GetHandshake('', $cut_sign);
             $this->SendCommand($device_id, 'register_', 'register', '', $hs);
 
             echo 'ok';
@@ -1014,6 +1016,13 @@ class lgwebostv extends module
          } else {
             $errorText = '';
          }
+         if(isset($data['error']) and strpos($data['error'], "blacklisted certificate detected") !== false){
+            $device = SQLSelectOne("SELECT * FROM lgwebostv_devices WHERE ID='{$device_id}'");
+			$device['FLAGS'] = 1;
+            SQLUpdate('lgwebostv_devices', $device);
+			$hs = $this->GetHandshake($device['TOKEN'], true);
+            $this->SendCommand($device_id, 'register_', 'register', '', $hs);
+		 }
          $this->ProcessCommand($device_id, 'error', $data['error'] . " ({$errorText})");
       } else if ($data['type'] == 'ping') {
          if ($data['online'] == 1) {
@@ -1023,8 +1032,10 @@ class lgwebostv extends module
          }
       } else if ($data['type'] == 'ws_accept') {
          $device = SQLSelectOne("SELECT * FROM lgwebostv_devices WHERE ID=" . (int)$device_id);
+		 $cut_sign = false;
+		 if($device['FLAGS'] == 1) $cut_sign = true;
          if ($device['TOKEN'] != '') {
-            $hs = $this->GetHandshake($device['TOKEN']);
+            $hs = $this->GetHandshake($device['TOKEN'], $cut_sign);
             $this->SendCommand($device_id, 'register_', 'register', '', $hs);
          }
          $this->ProcessCommand($device_id, 'power', 1);
@@ -1193,10 +1204,22 @@ class lgwebostv extends module
       }
    }
 
-   function GetHandshake($token = '')
+   function GetHandshake($token = '', $cut_sign)
    {
       $payload = json_decode(AUTH_PAYLOAD, true);
+	  if($cut_sign){
+         // Объединяем permissions из manifest и signed, убираем дубликаты, сортируем
+         $permissionsMerged = array_unique(array_merge(
+             (array)$payload['manifest']['permissions'],
+             (array)$payload['manifest']['signed']['permissions']
+         ));
+         sort($permissionsMerged);
+         // Записываем отсортированный массив обратно
+         $payload['manifest']['permissions'] = $permissionsMerged;
 
+         unset($payload['manifest']['signatures']);
+         unset($payload['manifest']['signed']);
+	  }
       if ($token !== '') {
          $payload['client-key'] = $token;
          return json_encode($payload);
@@ -1207,7 +1230,7 @@ class lgwebostv extends module
 
    function Ping($device_ip, $device_id)
    {
-      $this->WriteLog("Checking TV {$device_ip} [ID{$device_id}] (tcp ping).");
+      //$this->WriteLog("Checking TV {$device_ip} [ID{$device_id}] (tcp ping).");
 
       $isOnline = false;
 	  $device_port = $this->GetPort($device_ip)['PORT'];
@@ -1219,7 +1242,7 @@ class lgwebostv extends module
          $this->WriteLog(" TV {$device_ip} [ID{$device_id}] is online.");
          $isOnline = true;
       } else {
-         $this->WriteLog(" TV {$device_ip} [ID{$device_id}] is offline. Connect error: {$errno}.");
+         //$this->WriteLog(" TV {$device_ip} [ID{$device_id}] is offline. Connect error: {$errno}.");
       }
       // Передаем сведения в цикл.
       $this->SendToCycle($device_id, 'ping_status', $isOnline);
@@ -1557,6 +1580,7 @@ class lgwebostv extends module
          lgwebostv_devices: SUBSCRIBES varchar(255) NOT NULL DEFAULT ''
          lgwebostv_devices: CHANNELS text
          lgwebostv_devices: APPS text
+		 lgwebostv_devices: FLAGS varchar(100) NOT NULL DEFAULT ''
 
          lgwebostv_commands: ID int(10) unsigned NOT NULL auto_increment
          lgwebostv_commands: TITLE varchar(100) NOT NULL DEFAULT ''
